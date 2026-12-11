@@ -42,18 +42,7 @@ fi
 
 if [[ "$target_platform" == "linux-ppc64le" ]]; then
   # ARCH_OPTS_SINGLE="--enable-vsx"                        # VSX SP disabled as results in test fails. See https://github.com/FFTW/fftw3/issues/59
-  ARCH_OPTS_SINGLE="--enable-silent-rules"                 # enable-silent rules to avoid Travis CI log overflow
-  ARCH_OPTS_DOUBLE="--enable-vsx --enable-silent-rules"
-  ARCH_OPTS_LONG_DOUBLE="--enable-silent-rules"
-
-  # Disable Tests since we don't have enough time on travis
-  if [[ "$CI" == "travis" ]]; then
-    TEST_CMD=""
-  fi
-
-  # Disable all tests for now since they are are timing out on Travis (native)
-  # and erroring with emulation on Azure.
-  TEST_CMD=""
+  ARCH_OPTS_DOUBLE="--enable-vsx"
 fi
 
 if [[ "$target_platform" == "linux-aarch64" ]]; then
@@ -62,11 +51,6 @@ if [[ "$target_platform" == "linux-aarch64" ]]; then
   #ARCH_OPTS_DOUBLE="--enable-neon"                        # Neon disabled for now
   ARCH_OPTS_DOUBLE=""
   ARCH_OPTS_LONG_DOUBLE=""
-
-  # Disable Tests since we don't have enough time on Drone
-  if [[ "$CI" == "drone" ]]; then
-    TEST_CMD=""
-  fi
 fi
 
 if [[ "$target_platform" == "osx-arm64" ]]; then
@@ -134,12 +118,4 @@ else
         ${TEST_CMD}
     done
     cp $(find installed -name FFTW3LibraryDepends.cmake) ${PREFIX}/lib/cmake/fftw3/
-
-    # While we would like to do one test suite here, it seem that
-    # travis has been timing out recently
-    # if [[ "$target_platform" == "linux-ppc64le" ]]; then
-    #     pushd tests
-    #     make smallcheck
-    #     popd
-    # fi
 fi
