@@ -26,7 +26,7 @@ INSTALL_CMD="make install"
 # installed package.
 # smallcheck runs fewer tests to save ci time - bigcheck will run more
 CHECK_KIND="check-local"
-if [[ "$target_platform" == "linux-ppc64le" ]] || [[ "$target_platform" == "linux-aarch64" ]]; then
+if [[ "$target_platform" == "linux-ppc64le" ]] || [[ "$target_platform" == "linux-riscv64" ]]; then
     CHECK_KIND="smallcheck"
 fi
 TEST_CMD="eval cd tests && make ${CHECK_KIND} && cd -"
