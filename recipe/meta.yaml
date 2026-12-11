@@ -175,18 +175,18 @@ outputs:
     test:
       commands:
         # Verify library contains Fortran symbols
-        - strings ${PREFIX}/lib/libfftw3.a | grep -q dfftw      # [not win]
+        - strings ${PREFIX}/lib/libfftw3.a | grep -q dfftw      # [unix]
 
         # Verify existence of static library files
-        - test -f ${PREFIX}/lib/libfftw3f.a                     # [not win]
-        - test -f ${PREFIX}/lib/libfftw3.a                      # [not win]
-        - test -f ${PREFIX}/lib/libfftw3l.a                     # [not win]
-        - test -f ${PREFIX}/lib/libfftw3f_threads.a             # [not win]
-        - test -f ${PREFIX}/lib/libfftw3_threads.a              # [not win]
-        - test -f ${PREFIX}/lib/libfftw3l_threads.a             # [not win]
-        - test -f ${PREFIX}/lib/libfftw3f_omp.a                 # [not win]
-        - test -f ${PREFIX}/lib/libfftw3_omp.a                  # [not win]
-        - test -f ${PREFIX}/lib/libfftw3l_omp.a                 # [not win]
+        - test -f ${PREFIX}/lib/libfftw3f.a                     # [unix]
+        - test -f ${PREFIX}/lib/libfftw3.a                      # [unix]
+        - test -f ${PREFIX}/lib/libfftw3l.a                     # [unix and not (osx and arm64)]
+        - test -f ${PREFIX}/lib/libfftw3f_threads.a             # [unix]
+        - test -f ${PREFIX}/lib/libfftw3_threads.a              # [unix]
+        - test -f ${PREFIX}/lib/libfftw3l_threads.a             # [unix and not (osx and arm64)]
+        - test -f ${PREFIX}/lib/libfftw3f_omp.a                 # [unix]
+        - test -f ${PREFIX}/lib/libfftw3_omp.a                  # [unix]
+        - test -f ${PREFIX}/lib/libfftw3l_omp.a                 # [unix and not (osx and arm64)]
 
 about:
   home: http://fftw.org
