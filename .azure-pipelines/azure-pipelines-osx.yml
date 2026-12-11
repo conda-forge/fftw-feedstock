@@ -47,7 +47,7 @@ jobs:
         resize_partitions: false
         store_build_artifacts: false
         tools_install_dir: ~/miniforge3
-        vm_image: macOS-15
+        vm_image: macOS-15-arm64
       osx_arm64_mpinompi:
         CONFIG: osx_arm64_mpinompi
         UPLOAD_PACKAGES: 'True'
@@ -57,7 +57,7 @@ jobs:
         resize_partitions: false
         store_build_artifacts: false
         tools_install_dir: ~/miniforge3
-        vm_image: macOS-15
+        vm_image: macOS-15-arm64
       osx_arm64_mpiopenmpi:
         CONFIG: osx_arm64_mpiopenmpi
         UPLOAD_PACKAGES: 'True'
@@ -67,8 +67,8 @@ jobs:
         resize_partitions: false
         store_build_artifacts: false
         tools_install_dir: ~/miniforge3
-        vm_image: macOS-15
-  timeoutInMinutes: 600
+        vm_image: macOS-15-arm64
+  timeoutInMinutes: 360
   variables:
   - group: anaconda-org
 
