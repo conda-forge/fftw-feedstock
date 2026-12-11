@@ -100,17 +100,20 @@ outputs:
                 "libfftw3_threads",
                 "libfftw3f",
                 "libfftw3f_threads",
+        ] + (not (osx and arm64)) * [
                 "libfftw3l",
                 "libfftw3l_threads",
         ] %}
         {% set fftw_omp_libs = [
                 "libfftw3_omp",
                 "libfftw3f_omp",
+        ] + (not (osx and arm64)) * [
                 "libfftw3l_omp",
         ] %}
         {% set fftw_mpi_libs = [
                 "libfftw3_mpi",
                 "libfftw3f_mpi",
+        ] + (not (osx and arm64)) * [
                 "libfftw3l_mpi",
         ] %}
 
