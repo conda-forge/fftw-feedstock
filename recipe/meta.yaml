@@ -73,15 +73,22 @@ outputs:
         - llvm-openmp  # [osx]
 
     test:
-      files:   # [not win]
+      files:
         - test_cmake.sh           # [not win]
         - test_cmake/*            # [not win]
+        {% if mpi == 'impi' %}
+        - win_mpi/*
+        {% endif %}
       requires:
         - python >=3
         - cmake <4               # [not win]
         - make                    # [not win]
         - {{ compiler('c') }}     # [not win]
         - {{ compiler('cxx') }}   # [not win]
+        {% if mpi == 'impi' %}
+        - {{ compiler('c') }}
+        - impi-devel
+        {% endif %}
 
       commands:
         # Verify that static library files aren't present yet
@@ -152,6 +159,11 @@ outputs:
         - if not exist %LIBRARY_BIN%\\fftw3f_mpi.dll exit 1
         - if not exist %LIBRARY_LIB%\\fftw3f_mpi.lib exit 1
         - if not exist %LIBRARY_INC%\\fftw3-mpi.h exit 1
+        # compile and run a small MPI FFTW program under mpiexec
+        - cl /nologo /O2 /I%LIBRARY_INC% win_mpi\\test_fftw_mpi.c /Fe:test_fftw_mpi.exe /link /LIBPATH:%LIBRARY_LIB% fftw3_mpi.lib fftw3.lib impi.lib
+        - if errorlevel 1 exit 1
+        - mpiexec -n 2 test_fftw_mpi.exe
+        - if errorlevel 1 exit 1
         {% endif %}
 
         # verify cmake builds
