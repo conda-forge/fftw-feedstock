@@ -1,5 +1,5 @@
 {% set version = "3.3.11" %}
-{% set build = 1 %}
+{% set build = 2 %}
 
 
 # ensure mpi is defined (needed for conda-smithy recipe-lint)
@@ -28,6 +28,10 @@ package:
 source:
   url: http://www.fftw.org/fftw-{{ version }}.tar.gz
   sha256: 5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1
+  # add CMake ENABLE_MPI support (built on Windows for the impi variant;
+  # upstream only builds the MPI libraries with the autotools configure)
+  patches:
+    - cmake-mpi.patch
 
 build:
   number: {{ build }}
@@ -62,21 +66,29 @@ outputs:
         - libtool   # [unix]
         - {{ mpi }}  # [build_platform != target_platform and mpi == 'openmpi']
       host:
-        - {{ mpi }}  # [mpi != 'nompi']
+        - {{ mpi }}  # [mpi != 'nompi' and not win]
+        - impi-devel  # [mpi == 'impi']
         - llvm-openmp  # [osx]
       run:
         - llvm-openmp  # [osx]
 
     test:
-      files:   # [not win]
+      files:
         - test_cmake.sh           # [not win]
         - test_cmake/*            # [not win]
+        {% if mpi == 'impi' %}
+        - win_mpi/*
+        {% endif %}
       requires:
         - python >=3
         - cmake <4               # [not win]
         - make                    # [not win]
         - {{ compiler('c') }}     # [not win]
         - {{ compiler('cxx') }}   # [not win]
+        {% if mpi == 'impi' %}
+        - {{ compiler('c') }}
+        - impi-devel
+        {% endif %}
 
       commands:
         # Verify that static library files aren't present yet
@@ -139,6 +151,20 @@ outputs:
         - if not exist %LIBRARY_LIB%\\{{ base }}.lib exit 1  # [win]
         - if not exist %LIBRARY_BIN%\\{{ base }}.dll exit 1  # [win]
         {% endfor %}
+
+        {% if mpi == 'impi' %}
+        # Verify that the MPI libraries and header are installed
+        - if not exist %LIBRARY_BIN%\\fftw3_mpi.dll exit 1
+        - if not exist %LIBRARY_LIB%\\fftw3_mpi.lib exit 1
+        - if not exist %LIBRARY_BIN%\\fftw3f_mpi.dll exit 1
+        - if not exist %LIBRARY_LIB%\\fftw3f_mpi.lib exit 1
+        - if not exist %LIBRARY_INC%\\fftw3-mpi.h exit 1
+        # compile and run a small MPI FFTW program under mpiexec
+        - cl /nologo /O2 /I%LIBRARY_INC% win_mpi\\test_fftw_mpi.c /Fe:test_fftw_mpi.exe /link /LIBPATH:%LIBRARY_LIB% fftw3_mpi.lib fftw3.lib impi.lib
+        - if errorlevel 1 exit 1
+        - mpiexec -n 2 test_fftw_mpi.exe
+        - if errorlevel 1 exit 1
+        {% endif %}
 
         # verify cmake builds
         - bash test_cmake.sh    # [not win]

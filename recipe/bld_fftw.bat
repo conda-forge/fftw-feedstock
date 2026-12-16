@@ -1,7 +1,16 @@
-
 mkdir build && cd build
 
 set CMAKE_CONFIG="Release"
+
+:: The impi variant builds the MPI distributed transforms
+:: (fftw3[-f]_mpi) with the cmake-mpi.patch ENABLE_MPI option.
+:: I_MPI_ROOT lets CMake's FindMPI locate the conda impi-devel layout
+:: (it uses $ENV{I_MPI_ROOT} as a search hint)
+set "CMAKE_MPI_ARGS="
+if "%mpi%" == "impi" (
+  set "I_MPI_ROOT=%LIBRARY_PREFIX%"
+  set "CMAKE_MPI_ARGS=-DENABLE_MPI=ON"
+)
 
 :: We use HAVE_SSE2 instead of ENABLE_SSE2 because FFTW's
 :: CMakeLists.txt as of version 3.3.10 does not correctly
@@ -16,6 +25,7 @@ cmake -LAH -G"NMake Makefiles"                             ^
   -DHAVE_SSE2=ON                                           ^
   -DENABLE_AVX=ON                                          ^
   -DLIBM_LIBRARY=LIBM-NOTFOUND                             ^
+  %CMAKE_MPI_ARGS%                                         ^
   ..
 if errorlevel 1 exit 1
 
@@ -37,6 +47,7 @@ cmake -LAH -G"NMake Makefiles"                             ^
   -DENABLE_AVX=ON                                          ^
   -DENABLE_FLOAT=ON                                        ^
   -DLIBM_LIBRARY=LIBM-NOTFOUND                             ^
+  %CMAKE_MPI_ARGS%                                         ^
   ..
 if errorlevel 1 exit 1
 
@@ -45,4 +56,3 @@ if errorlevel 1 exit 1
 
 ctest --output-on-failure --timeout 100
 if errorlevel 1 exit 1
-

@@ -1,0 +1,99 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 4d0496b..d5dbcf7 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,4 +1,4 @@
+-cmake_minimum_required (VERSION 3.0)
++cmake_minimum_required (VERSION 3.10)
+ 
+ if (NOT DEFINED CMAKE_BUILD_TYPE)
+   set (CMAKE_BUILD_TYPE Release CACHE STRING "Build type")
+@@ -15,6 +15,7 @@ option (BUILD_TESTS "Build tests" ON)
+ 
+ option (ENABLE_OPENMP "Use OpenMP for multithreading" OFF)
+ option (ENABLE_THREADS "Use pthread for multithreading" OFF)
++option (ENABLE_MPI "Use MPI for distributed transforms" OFF)
+ option (WITH_COMBINED_THREADS "Merge thread library" OFF)
+ 
+ option (ENABLE_FLOAT "single-precision" OFF)
+@@ -446,3 +447,31 @@ install(EXPORT FFTW3LibraryDepends
+         NAMESPACE FFTW3::
+         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/fftw3${PREC_SUFFIX}
+         COMPONENT Development)
++
++# MPI distributed transforms: libfftw3@PREC_SUFFIX@_mpi
++# (upstream only builds these via the autotools configure --enable-mpi)
++if (ENABLE_MPI)
++  find_package (MPI REQUIRED COMPONENTS C)
++
++  # The MPI library is a separate DLL on Windows that calls internal
++  # core functions (plain extern in ifftw.h, not dllexport), so:
++  #  - export *all* core symbols from the core DLL, and
++  #  - build the MPI sources in their own directory scope (mpi/)
++  #    where -DFFTW_DLL is dropped, so they never dllexport-declare
++  #    symbols they import from the core DLL.  remove_definitions()
++  #    applies at generate time to the whole directory, so it must
++  #    NOT be used in this scope (it would also strip FFTW_DLL from
++  #    bench, breaking its dllimport of the fftw_version data).
++  add_subdirectory (mpi)
++
++  set_target_properties (${fftw3_lib} ${fftw3_lib}_mpi
++    PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
++  set_target_properties (${fftw3_lib}_mpi
++    PROPERTIES SOVERSION 3.6.9 VERSION 3)
++
++  install (TARGETS ${fftw3_lib}_mpi
++    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
++    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
++    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
++  install (FILES mpi/fftw3-mpi.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
++endif ()
+diff --git a/mpi/CMakeLists.txt b/mpi/CMakeLists.txt
+new file mode 100644
+index 0000000..998ff85
+--- /dev/null
++++ b/mpi/CMakeLists.txt
+@@ -0,0 +1,43 @@
++# libfftw3@PREC_SUFFIX@_mpi, built in its own directory scope so that
++# remove_definitions can drop -DFFTW_DLL (inherited from the top-level
++# add_definitions) without affecting the other targets of the project.
++remove_definitions (-DFFTW_DLL)
++
++set (fftw_mpi_SOURCE
++  api.c
++  conf.c
++  wisdom-api.c
++  any-true.c
++  block.c
++  choose-radix.c
++  dtensor.c
++  rearrange.c
++  transpose-alltoall.c
++  transpose-pairwise.c
++  transpose-recurse.c
++  transpose-problem.c
++  transpose-solve.c
++  dft-serial.c
++  dft-rank-geq2.c
++  dft-rank-geq2-transposed.c
++  dft-rank1.c
++  dft-rank1-bigvec.c
++  dft-problem.c
++  dft-solve.c
++  rdft-serial.c
++  rdft-rank-geq2.c
++  rdft-rank-geq2-transposed.c
++  rdft-rank1-bigvec.c
++  rdft-problem.c
++  rdft-solve.c
++  rdft2-serial.c
++  rdft2-rank-geq2.c
++  rdft2-rank-geq2-transposed.c
++  rdft2-problem.c
++  rdft2-solve.c)
++
++add_library (${fftw3_lib}_mpi ${fftw_mpi_SOURCE})
++# fftw3-mpi.h includes <fftw3.h> with angle brackets
++target_include_directories (${fftw3_lib}_mpi PRIVATE ${PROJECT_SOURCE_DIR}/api)
++target_include_directories (${fftw3_lib}_mpi INTERFACE $<INSTALL_INTERFACE:include>)
++target_link_libraries (${fftw3_lib}_mpi ${fftw3_lib} MPI::MPI_C)
